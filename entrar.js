@@ -1,5 +1,7 @@
 // Entrada do painel. Os videos e os textos so chegam depois do login; nada disso fica nos arquivos do site.
 (() => {
+  // Nunca abre dentro de outro site: evita que alguem ponha o painel por baixo de uma pagina falsa.
+  if (window.top !== window.self) { document.body.textContent = 'Abra o painel em detalhe.edemaquila.com.br'; return; }
   const API = 'https://sfsnagukezjbbeetngev.supabase.co/functions/v1/painel', $ = i => document.getElementById(i);
   const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const le = (g, k) => { try { return g.getItem(k) } catch { return null } };
@@ -84,7 +86,7 @@
     $('msg').textContent = 'Abrindo o painel';
     $('dd').textContent = JSON.stringify(await pede({ acao: 'base' }));
     window.claude = { use: async n => n === 'db' ? banco : null };
-    const s = document.createElement('script'); s.src = 'painel.js?v=10';
+    const s = document.createElement('script'); s.src = 'painel.js?v=11';
     s.onload = () => { $('porta').remove(); $('app').hidden = false }; s.onerror = () => porta('Não consegui abrir. Recarregue a página.');
     document.body.append(s);
   }
