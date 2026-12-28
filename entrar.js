@@ -69,7 +69,7 @@
     await agora({ acao: 'subiu', id, parte, arquivo });
   };
   const banco = {
-    subir, assistir: async video => (await pede({ video }, API.replace(/painel$/, 'assistir'))).url, analises: acao => pede({ acao }, API.replace(/painel$/, 'analises')),
+    subir, comentarios: d => pede(d, API.replace(/painel$/, 'comentarios')), gerar: d => pede(d, '/gerar'), assistir: async video => (await pede({ video }, API.replace(/painel$/, 'assistir'))).url, analises: acao => pede({ acao }, API.replace(/painel$/, 'analises')),
     situacao: f => sit.push(f), programar: d => agora({ acao: 'programar', ...d }), cancelar: d => agora({ acao: 'cancelar', ...d }),
     doc: p => ({ set: d => grava(p, d), delete: () => grava(p, null) }),
     collection: c => ({ onSnapshot: (f, e) => { ouve.push([c, f]); if (ouve.length === 2) { 
@@ -86,7 +86,7 @@
     $('msg').textContent = 'Abrindo o painel';
     $('dd').textContent = JSON.stringify(await pede({ acao: 'base' }));
     window.claude = { use: async n => n === 'db' ? banco : null };
-    const s = document.createElement('script'); s.src = 'painel.js?v=11';
+    const s = document.createElement('script'); s.src = 'painel.js?v=12';
     s.onload = () => { $('porta').remove(); $('app').hidden = false }; s.onerror = () => porta('Não consegui abrir. Recarregue a página.');
     document.body.append(s);
   }

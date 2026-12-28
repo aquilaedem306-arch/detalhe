@@ -12,7 +12,7 @@ const est=p=>p.ideia&&!p.pode?p.etapa==='novo'?'semv':'ideia':tds(p).includes('e
 const ext=s=>{const d=dt(s);return DS[d.getDay()]+', '+d.getDate()+' de '+MS[d.getMonth()]};
 const SR={'Ideia':'light-dark(#6b6b6b,#8a8a8a)','Desenho 2D':'light-dark(#2f5fc4,#3f6fdc)','Arqueologia':'light-dark(#a85a12,#b8691c)','Letras':'light-dark(#8a3fae,#9a50c0)','Vídeo longo':'light-dark(#1d7a50,#22855a)'},TX={'Ideia':'light-dark(#555,#c4c4c4)','Desenho 2D':'light-dark(#24509f,#a3bfff)','Arqueologia':'light-dark(#8a470b,#f2b36d)','Letras':'light-dark(#74309a,#dcaaf5)','Vídeo longo':'light-dark(#176241,#7fd9ae)'};
 const cor=p=>`--s:${SR[p.serie]};--st:${TX[p.serie]}`,MC={falta:'!',erro:'✕',feito:'✓',aprovado:'•',aprovar:'?',ideia:'◦',semv:'◦'};
-let aba='cal',db=null,arr='',de='';try{aba=localStorage.getItem('painel-aba')||aba}catch{}if(!['cal','qua','ana'].includes(aba))aba='cal';
+let aba='cal',db=null,arr='',de='';try{aba=localStorage.getItem('painel-aba')||aba}catch{}if(!['cal','qua','ana','com'].includes(aba))aba='cal';
 let sel='',vis='txt',M=dt(hoje);M.setDate(1);try{vis=localStorage.getItem('painel-ver')||vis}catch{}
 const mudV=p=>mudou(p)&&!Object.keys(p.env||{}).length;
 const mudou=p=>{if(p.ideia)return false;const o=O.find(x=>x.id===p.id);return ['titulo','texto','data','hora','capa','lista'].some(k=>p[k]!==o[k])||JSON.stringify(p.redes)!==JSON.stringify(o.redes)||p.ok};
@@ -50,8 +50,8 @@ function quadro(){const od=(a,b)=>(a.data||'9').localeCompare(b.data||'9')||(a.o
  +Object.entries(NR).map(([k,n])=>col(k,n,P.filter(p=>ef(p,k)==='falta'&&(!p.ideia||p.etapa==='rede')).sort(od))).join('')
  +col('post','Postagem',[...po,...pr.slice(0,6)],'',pr.length>6?`<p class="dica">E mais ${pr.length-6} programados no calendário.</p>`:'');
  $('quadro').scrollLeft=x;document.querySelectorAll('[data-co]').forEach(e=>e.querySelector('.li').scrollTop=ro[e.dataset.co]||0);$('n-ideia').value=rs;if(fo)$('n-ideia').focus()}
-function mostra(){$('vq').hidden=aba!=='qua';$('vc').hidden=aba!=='cal';$('va').hidden=aba!=='ana';document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===aba))}
-function tela(){guarda();mostra();if(aba==='qua')quadro();if(aba==='ana'&&!AN)analisa('ver');
+function mostra(){$('vq').hidden=aba!=='qua';$('vc').hidden=aba!=='cal';$('va').hidden=aba!=='ana';$('vk').hidden=aba!=='com';document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===aba))}
+function tela(){guarda();mostra();if(aba==='qua')quadro();if(aba==='ana'&&!AN)analisa('ver');if(aba==='com'&&!CO)comenta('ver');
  $('mt').innerHTML=MS[M.getMonth()]+' <span>de '+M.getFullYear()+'</span>';
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vis));
  const c=new Date(M);c.setDate(1-M.getDay());const n=Math.ceil((M.getDay()+new Date(M.getFullYear(),M.getMonth()+1,0).getDate())/7)*7;let s='';
@@ -132,7 +132,8 @@ addEventListener('beforeunload',e=>{if(Object.keys(U).length)e.preventDefault()}
 const fecha=()=>{sel='';$('casa').classList.remove('ab');tela()};
 const abre=id=>{sel=id;const p=P.find(x=>x.id===id);if(p.data&&!document.querySelector(`[data-d="${p.data}"]`))M=new Date(+p.data.slice(0,4),+p.data.slice(5,7)-1,1);tela();editor();$('casa').classList.add('ab');$('ed').scrollTop=0};
 document.addEventListener('click',ev=>{const t=ev.target.closest('button,[data-p]');if(!t)return;
- if(t.dataset.a){aba=t.dataset.a;try{localStorage.setItem('painel-aba',aba)}catch{}if(aba==='ana'&&sel){sel='';$('casa').classList.remove('ab')}return tela()}
+ if(t.dataset.a){aba=t.dataset.a;try{localStorage.setItem('painel-aba',aba)}catch{}if(['ana','com'].includes(aba)&&sel){sel='';$('casa').classList.remove('ab')}return tela()}
+ if(t.closest('#vk'))return clicaCom(t);
  if(t.id==='an-at')return analisa('atualizar');if(t.id==='an-l'){BU='';anTela();return $('an-b').focus()}if(t.dataset.or){OR=t.dataset.or;return anTela()}if(t.dataset.g)return anVideo(+t.dataset.g);if(t.id==='dn-f')return $('dn').close();
  if(t.dataset.k){const q=P.find(x=>x.id===t.closest('[data-p]').dataset.p),k=t.dataset.k;q.redes[k]=q.redes[k]==='nao'?'falta':'nao';if(!q.ideia&&!Object.values(q.redes).some(v=>v!=='nao')){q.redes[k]='falta';return aviso('O vídeo precisa ficar em pelo menos uma rede.')}ajusta(q);tela();if(sel===q.id)editor();return}
 const p=P.find(x=>x.id===sel);
@@ -225,6 +226,32 @@ async function analisa(acao){const e=$('va');if(lendo)return;if(!db){if(!AN)e.in
  lendo=true;if(!AN)e.innerHTML='<p class="dica">Buscando os números das redes.</p>';const b=$('an-at');if(b){b.disabled=true;b.textContent='Buscando'}
  try{const d=await db.analises(acao);AN=d;CT={};for(const c of [...d.contas].sort((a,b)=>a.dia.localeCompare(b.dia)))if(NR[c.rede]){const a=CT[c.rede];CT[c.rede]={...c,dados:{...a?.dados,...c.dados}}}GR=junta(d.videos.filter(v=>NR[v.rede]));anTela();if(acao==='atualizar')aviso('Números atualizados.')}
  catch(x){if(AN){anTela();aviso('Não consegui atualizar agora. Tente de novo.')}else e.innerHTML='<p class="dica">Não consegui buscar os números. <button class="lk" id="an-at">Tentar de novo</button></p>'}lendo=false}
+
+/* Comentários: a lista vem do banco; nada é publicado sem clicar em "Publicar resposta". */
+let CO=null,CF='novo',cl=false;const RS={},cid=k=>k.rede+':'+k.externo,cs=k=>k.situacao==='enviando'?'novo':k.situacao;
+const linkC=(k,v)=>k.rede==='youtube'?'https://www.youtube.com/watch?v='+encodeURIComponent(k.video)+'&lc='+encodeURIComponent(k.externo):/^https:\/\//.test(v?.link||'')?v.link:'';
+function conta(){const n=CO?CO.comentarios.filter(k=>cs(k)==='novo').length:0;$('cn').textContent=n;$('cn').hidden=!n}
+function comTela(){const e=$('vk'),L=CO.comentarios.filter(k=>cs(k)===CF),n=s=>CO.comentarios.filter(k=>cs(k)===s).length,fo=document.activeElement?.closest?.('#vk textarea'),fi=fo?.closest('.kc').dataset.k,ft=fo?.dataset.tk,ps=fo&&[fo.selectionStart,fo.selectionEnd];
+ const lt=Object.fromEntries(CO.leitura.map(l=>[l.rede,l])),av=[];for(const r of ['youtube','instagram']){const l=lt[r];if(l?.erro)av.push(`<b>${NR[r]}:</b> ${l.erro==='permissao'?'falta autorizar a leitura e a resposta de comentários. Me peça no chat.':'não consegui ler na última vez. Tento de novo sozinho.'}`)}
+ const em=CO.leitura.map(l=>l.lido_em).filter(Boolean).sort().pop();av.push(`${em?'Lido '+quando(em)+'. ':''}O painel procura comentários novos de hora em hora.`);
+ e.innerHTML=`<div class="fer"><h2>Comentários</h2><div class="seg" role="group" aria-label="Quais comentários">${[['novo','Para responder'],['respondido','Respondidos'],['dispensado','Dispensados']].map(([k,t])=>`<button data-cf="${k}" aria-pressed="${CF===k}">${t}${n(k)?' '+n(k):''}</button>`).join('')}</div><div class="nav"><button data-cat="1" ${cl?'disabled':''}>${cl?'Buscando':'Atualizar'}</button></div></div>
+ ${L.map(k=>{const v=CO.videos.find(x=>x.id===k.video),l=linkC(k,v),i=cid(k),r=RS[i]||{},oc=r.g||r.p||k.situacao==='enviando';return `<article class="kc" data-k="${h(i)}"><div class="kt"><b>${h(k.autor||'Alguém')}</b><span>${NR[k.rede]}</span><span>${quando(k.publicado_em)}</span>${k.curtidas?`<span>${k.curtidas} curtida${k.curtidas>1?'s':''}</span>`:''}</div><p class="tx">${h(k.texto)}</p><div class="kt"><span>${v?.titulo?'No vídeo: '+h(v.titulo):''}</span>${l?`<a class="lk" href="${h(l)}" target="_blank" rel="noopener">Abrir no ${NR[k.rede]}</a>`:''}</div>${k.conversa.map(c=>`<p class="cv"><b>${c.eu?'Você':h(c.autor||'Alguém')}:</b> ${h(c.texto)}</p>`).join('')}
+ ${CF==='novo'?`${k.erro?`<p class="av2" role="alert">${h(k.erro)}</p>`:''}<label>Sua resposta<textarea maxlength="1000" placeholder="Escreva ou gere uma sugestão" ${oc?'disabled':''}>${h(r.t||'')}</textarea></label>${r.a?`<p class="av2"><b>Confira antes:</b> ${h(r.a)}</p>`:''}<div class="bs"><button class="b" data-cg="1" ${oc?'disabled':''}>${r.g?'Gerando':r.t?'Gerar outra':'Gerar resposta'}</button><button class="b y" data-cp="1" ${oc||!r.t?.trim()?'disabled':''}>${r.p||k.situacao==='enviando'?'Publicando':'Publicar resposta'}</button><button class="lk" data-cd="dispensar" ${oc?'disabled':''}>Dispensar</button></div>`:CF==='dispensado'?'<button class="lk" data-cd="voltar">Voltar para a lista</button>':''}</article>`}).join('')||`<p class="dica" style="margin-top:18px">${CF==='novo'?'Nenhum comentário esperando resposta.':CF==='respondido'?'Os comentários respondidos aparecem aqui.':'Nenhum comentário dispensado.'}</p>`}
+ ${CF==='novo'?`<article class="kc" data-k="tk"><h3 style="font-size:16px">Comentário do TikTok</h3><p class="dica" style="margin:2px 0 0;white-space:normal">O TikTok não deixa o painel ler os comentários. Cole um aqui para gerar a resposta e depois publique pelo aplicativo.</p><label>Comentário<textarea data-tk="c" maxlength="2000" placeholder="Cole o comentário">${h(RS.tk?.c||'')}</textarea></label>${RS.tk?.t||RS.tk?.a?`<label>Sua resposta<textarea data-tk="t" maxlength="1000">${h(RS.tk.t||'')}</textarea></label>`:''}${RS.tk?.a?`<p class="av2"><b>Confira antes:</b> ${h(RS.tk.a)}</p>`:''}<div class="bs"><button class="b" data-tg="1" ${RS.tk?.g||!RS.tk?.c?.trim()?'disabled':''}>${RS.tk?.g?'Gerando':RS.tk?.t?'Gerar outra':'Gerar resposta'}</button>${RS.tk?.t?'<button class="b y" data-tc="1">Copiar resposta</button>':''}</div></article>`:''}
+ <div class="avs">${av.map(x=>'<p>'+x+'</p>').join('')}</div>`;
+ conta();if(fi){const x=[...e.querySelectorAll('.kc')].find(x=>x.dataset.k===fi)?.querySelector(ft?`[data-tk=${ft}]`:'textarea');if(x&&!x.disabled){x.focus({preventScroll:true});x.setSelectionRange(...ps)}}}
+async function comenta(acao,quieto){const e=$('vk');if(cl)return;if(!db?.comentarios){if(!quieto)e.innerHTML=`<p class="dica">${db?'Os comentários só abrem em detalhe.edemaquila.com.br.':'Abrindo.'}</p>`;return}
+ cl=true;if(CO)comTela();else if(!quieto)e.innerHTML='<p class="dica">Buscando os comentários.</p>';
+ try{CO=await db.comentarios({acao});cl=false;comTela();if(acao==='atualizar')aviso('Comentários atualizados.')}
+ catch(x){cl=false;if(CO){comTela();aviso('Não consegui atualizar agora. Tente de novo.')}else if(!quieto||aba==='com')e.innerHTML='<p class="dica">Não consegui buscar os comentários. <button class="lk" data-cat="1">Tentar de novo</button></p>'}}
+async function clicaCom(t){if(t.dataset.cat)return comenta(CO?'atualizar':'ver');if(t.dataset.cf){CF=t.dataset.cf;return comTela()}
+ if(t.dataset.tg){const r=RS.tk;r.g=1;r.a='';comTela();try{const d=await db.gerar({rede:'tiktok',texto:r.c,antes:r.t||undefined});r.t=d.resposta||r.t;r.a=d.aviso||(d.resposta?'':'A sugestão veio vazia. Talvez este comentário não precise de resposta.')}catch(x){aviso(x instanceof TypeError?'Sem conexão. Tente de novo.':x.message)}r.g=0;return comTela()}
+ if(t.dataset.tc){try{await navigator.clipboard.writeText(RS.tk.t);aviso('Resposta copiada. Agora cole no TikTok.')}catch{aviso('Não consegui copiar. Selecione o texto e copie.')}return}
+ const i=t.closest('.kc')?.dataset.k,k=CO?.comentarios.find(x=>cid(x)===i);if(!k)return;const r=RS[i]??={},q={rede:k.rede,id:k.externo},er=x=>x instanceof TypeError?'Sem conexão. Tente de novo.':x.message;
+ if(t.dataset.cg){r.g=1;r.a='';comTela();try{const d=await db.gerar({...q,antes:r.t||undefined});r.t=d.resposta||r.t;r.a=d.aviso||(d.resposta?'':'A sugestão veio vazia. Talvez este comentário não precise de resposta.')}catch(x){aviso(er(x))}r.g=0;return comTela()}
+ if(t.dataset.cp){const tx=(r.t||'').trim();if(!tx||r.p)return;r.p=1;comTela();try{await db.comentarios({acao:'responder',...q,texto:tx});k.situacao='respondido';k.erro=null;k.conversa=[...k.conversa,{eu:true,autor:'',texto:tx}];delete RS[i];aviso('Resposta publicada no '+NR[k.rede]+'.')}catch(x){r.p=0;k.erro=x instanceof TypeError||x instanceof SyntaxError?'Não sei se a resposta saiu. Confira na rede antes de tentar de novo.':x.message}return comTela()}
+ if(t.dataset.cd){try{await db.comentarios({acao:t.dataset.cd,...q});k.situacao=t.dataset.cd==='voltar'?'novo':'dispensado'}catch(x){aviso(er(x))}comTela()}}
+document.addEventListener('input',e=>{const k=e.target.closest?.('#vk .kc');if(!k)return;const tk=e.target.dataset.tk;if(tk){(RS.tk??={})[tk]=e.target.value;if(tk==='c')k.querySelector('[data-tg]').disabled=!e.target.value.trim();return}(RS[k.dataset.k]??={}).t=e.target.value;k.querySelector('[data-cp]').disabled=!e.target.value.trim()});
 const T=$('tela');
 document.addEventListener('dragstart',e=>{const q=e.target.closest?.('[data-p]');arr=q?.dataset.p||'';de=q?.dataset.c0||'';e.dataTransfer?.setData('text/plain',arr)});
 T.addEventListener('dragover',e=>{const d=e.target.closest('[data-d]');T.querySelectorAll('.so').forEach(x=>x!==d&&x.classList.remove('so'));if(d&&arr&&d.dataset.d>=hoje){e.preventDefault();d.classList.add('so')}});
@@ -243,5 +270,5 @@ function chegou(){if(arr)return;tela();if(sel){if(!P.some(p=>p.id===sel))fecha()
  db.collection('ideias').onSnapshot(s=>{const v=new Set();for(const d of s.docs){if(!/^[\w-]+$/.test(d.id))continue;v.add(d.id);if(F[d.id])continue;const p=P.find(x=>x.id===d.id);if(p)poe(p,d.data());else nova(d.id,d.data())}
   if(!s.metadata?.fromCache)for(let i=P.length;i--;)if(P[i].ideia&&!v.has(P[i].id)&&!F[P[i].id])P.splice(i,1);sv('Tudo salvo');chegou()},erro);
  db.collection('mudancas').onSnapshot(s=>{const m=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));for(const p of P)if(!p.ideia&&!F[p.id]&&(m[p.id]?.v||J[p.id]!=='null'))poe(p,m[p.id]?.v?m[p.id]:null);chegou()},erro);
- envia();if(aba==='ana'&&!AN)analisa('ver')})();
+ envia();if(aba==='ana'&&!AN)analisa('ver');if(aba==='com')comenta('ver');else setTimeout(()=>{if(!CO)comenta('ver',1)},2500)})();
 }
