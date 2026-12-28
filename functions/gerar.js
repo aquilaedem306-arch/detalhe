@@ -1,5 +1,5 @@
 // Botao "Gerar resposta": so sugere um texto. Quem le, muda e publica e a pessoa, no painel.
-const API = 'https://sfsnagukezjbbeetngev.supabase.co/functions/v1/comentarios';
+const SB = 'https://sfsnagukezjbbeetngev.supabase.co/functions/v1/';
 const CAB = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: CAB });
 
@@ -32,10 +32,13 @@ export async function onRequestPost({ request, env }) {
   if (o && o !== new URL(request.url).origin) return json({ erro: 'origem' }, 403);
   const c = await request.json().catch(() => null), s = request.headers.get('x-sessao') ?? '';
   if (!/^[A-Za-z0-9_-]{43}$/.test(s)) return json({ erro: 'entre de novo' }, 401);
-  // O Supabase confere quem entrou e devolve o comentario que esta guardado la.
-  const q = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-sessao': s }, body: JSON.stringify({ acao: 'contexto', rede: c?.rede, id: c?.id }) });
-  const k = await q.json().catch(() => ({}));
-  if (!q.ok) return json({ erro: k.erro ?? 'falha' }, q.status);
+  // O Supabase confere quem entrou e devolve o comentario guardado la. O do TikTok vem colado pela pessoa.
+  const colado = c?.rede === 'tiktok', tx = String(c?.texto ?? '').trim();
+  if (colado && !tx) return json({ erro: 'Cole o comentário primeiro.' }, 400);
+  const q = await fetch(SB + (colado ? 'painel' : 'comentarios'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-sessao': s }, body: JSON.stringify(colado ? { acao: 'eu' } : { acao: 'contexto', rede: c?.rede, id: c?.id }) });
+  const v = await q.json().catch(() => ({}));
+  if (!q.ok) return json({ erro: v.erro ?? 'falha' }, q.status);
+  const k = colado ? { rede: 'tiktok', texto: tx, video: '' } : v;
 
   const pedido = `Rede: ${k.rede}\n\n<video>\n${k.video || 'Sem informação sobre o vídeo.'}\n</video>\n\n<comentario>\n${String(k.texto).slice(0, 2000)}\n</comentario>` +
     (k.conversa?.length ? `\n\n<conversa>\n${k.conversa.slice(-8).map(x => (x.eu ? 'Canal: ' : 'Pessoa: ') + String(x.texto).slice(0, 600)).join('\n')}\n</conversa>\n\nResponda à última mensagem da conversa.` : '') +
