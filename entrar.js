@@ -86,7 +86,7 @@
     $('msg').textContent = 'Abrindo o painel';
     $('dd').textContent = JSON.stringify(await pede({ acao: 'base' }));
     window.claude = { use: async n => n === 'db' ? banco : null };
-    const s = document.createElement('script'); s.src = 'painel.js?v=13';
+    const s = document.createElement('script'); s.src = 'painel.js?v=14';
     s.onload = () => { $('porta').remove(); $('app').hidden = false }; s.onerror = () => porta('Não consegui abrir. Recarregue a página.');
     document.body.append(s);
   }
